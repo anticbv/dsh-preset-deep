@@ -106,8 +106,8 @@
       "@deepseek-ai/dsh-tool-web"
     ],
     [
-      "tool-executor-ptc",
-      "@deepseek-ai/dsh-tool-executor-ptc"
+      "tool-registry-ptc",
+      "@deepseek-ai/dsh-tool-registry-ptc"
     ],
     [
       "present",

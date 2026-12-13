@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.6
+
+### 修复：DSH 0.3.0 上整个模式装配失败
+
+- `plugins` 里的 `tool-executor-ptc` 行指向 `@deepseek-ai/dsh-tool-executor-ptc`；该包在 0.3.0 已被拆成
+  `dsh-tool-registry-ptc`（执行器，root 工具注册表）与 `dsh-ptc-runtime`（执行底座）。行导入失败会让
+  `agent-preset-registry` 把整个 preset 记成 `broken`（`lib/index.js:596` 的 `record.broken = error.message`），
+  于是「梁圣模式」在 UI 里整体不可用。改为官方的 `tool-registry-ptc` 行。
+
+### 兼容性
+
+- 不加 `engines.dsh` 版本门（本仓库既定规则：版本门会让整条插件被静默跳过）。
+  0.1.6 面向 DSH >= 0.3.0-rc.1；0.2.x 宿主继续用 0.1.5。
 版本号遵循 SemVer；每个版本对应一个 GitHub Release 与附注 tag。
 
 ## 0.1.5 — 2026-11-11

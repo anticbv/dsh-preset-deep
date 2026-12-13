@@ -89,8 +89,8 @@ if (doc) {
         JSON.stringify(rowsNow) === JSON.stringify(baseline.rows),
         firstDiff(rowsNow, baseline.rows)
       );
-      const executor = byId("tool-executor-ptc");
-      check("tool-executor-ptc 包名正确", Boolean(executor) && executor.name === "@deepseek-ai/dsh-tool-executor-ptc", executor && executor.name);
+      const executor = byId("tool-registry-ptc");
+      check("tool-registry-ptc 包名正确", Boolean(executor) && executor.name === "@deepseek-ai/dsh-tool-registry-ptc", executor && executor.name);
     }
 
     const persona = byId("persona");

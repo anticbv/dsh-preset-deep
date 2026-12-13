@@ -143,8 +143,10 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
-          - id: tool-executor-ptc
-            name: '@deepseek-ai/dsh-tool-executor-ptc'
+          # 0.3.0 起 ptc 执行器拆成 tool-registry-ptc（执行器）+ ptc-runtime（底座）；
+          # 0.2.x 的 tool-executor-ptc 已不存在，故本 preset 0.1.6 起要求 DSH >= 0.3.0-rc.1。
+          - id: tool-registry-ptc
+            name: '@deepseek-ai/dsh-tool-registry-ptc'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
           - id: tool-plugin-manager
