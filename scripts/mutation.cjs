@@ -62,7 +62,7 @@ const mutations = [
   ["M6", "包名被改", (dir) => edit(dir, "package.json", (text) => text.replace('"name": "dsh-preset-deep"', '"name": "dsh-preset-deep-x"'))],
   ["M7", "persona 引入未注册模板变量", (dir) => insertInPersona(dir, "模板 {{model}} 会被原样注入。")],
   ["M8", "图标 CSS 退回结构选择器", (dir) => edit(dir, "lib/client.js", (text) => text.replace('"[data-ls-svg] {",', '"[data-ls-icon] svg:first-child {",'))],
-  ["M9", "删掉一行插件（行数变了）", (dir) => edit(dir, "cordis.patch.yml", (text) => text.replace("          - id: tool-executor-ptc\n            name: '@deepseek-ai/dsh-tool-executor-ptc'\n", ""))],
+  ["M9", "删掉一行插件（行数变了）", (dir) => edit(dir, "cordis.patch.yml", (text) => text.replace("          - id: tool-registry-ptc\n            name: '@deepseek-ai/dsh-tool-registry-ptc'\n", ""))],
   [
     "M10",
     "tool-subagent 的 config 块被整块删掉",

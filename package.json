@@ -34,6 +34,7 @@
     "test:icon": "node scripts/test-icon.cjs",
     "acceptance": "node scripts/acceptance.cjs",
     "mutation": "node scripts/mutation.cjs",
+    "check:dsh-rows": "node scripts/check-dsh-rows.mjs",
     "test": "node scripts/validate.cjs && node scripts/test-icon.cjs && node scripts/mutation.cjs"
   },
   "dependencies": {

@@ -15,6 +15,15 @@
   0.1.6 面向 DSH >= 0.3.0-rc.1；0.2.x 宿主继续用 0.1.5。
 版本号遵循 SemVer；每个版本对应一个 GitHub Release 与附注 tag。
 
+### 工具：升级自检脚本（不参与运行时）
+
+- 新增 `scripts/check-dsh-rows.mjs`（`npm run check:dsh-rows`）：直接读 DSH 的 `app.asar` 头，列出宿主
+  自带的 `@deepseek-ai/*` 包，再和本 preset 的 `cordis.patch.yml` 引用对账；缺一个就打印清单并以 1 退出。
+  用途是**升级后 30 秒内**把「宿主删包 → 行断裂 → 整个模式变 broken」这条链路变成可执行检查，而不是
+  等重启进 UI 才发现。`--dsh <安装目录|app.asar>`、`--patch <另一份 patch>` 可指定别的宿主或分支。
+- 教训写进脚本头注释：`app.asar` 头是 Chromium Pickle，JSON 从偏移 16 开始，长度不能拿 `uint32@4`
+  （那是 payload 总长）；`@deepseek-ai` 可能落在根 `node_modules`，也可能在 `dsh/node_modules` 下。
+
 ## 0.1.5 — 2026-11-11
 
 补掉 0.1.4 复核里的三处问题：断言没咬住、生命周期没收干净、探针自证。

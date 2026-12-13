@@ -193,17 +193,26 @@ jsdom 合成 DOM（约 5000 个 svg）、Node `v26.12.1`、同一台机器实测
 
 `package.json` 里既没有 `engines.dsh`，也没有 `@deepseek-ai/dsh*` 的 `peerDependencies`。DSH 的判定顺序是：有 `engines.dsh` 就只看它，否则逐个检查 `dsh` peer；两者都不存在时根本没有可判定项，于是**永远不会被判成不兼容，也就不会被整条跳过**。这给了最大的可装载范围。
 
-**功能下限：`0.2.2-alpha.2`。**
+**功能下限：`0.3.0-rc.1`。**
 
-从这一版起 `@deepseek-ai/dsh-web-app` 的 `ptc` preset 才带上 `tool-executor-ptc`，并把子代理的两个键改成 `modelSelection` / `modelDiscovery`；`0.2.1-rc.2` 用的还是旧键 `modelSelectionSettings`，且没有 PTC 执行器。preset 的 23 行都按包名解析，任何一处改名都会解析失败；`tool-executor-ptc` 决定功能下限——只有 0.2.2-alpha.2 起的官方 `ptc` preset 才带它。
+`tool-executor-ptc` 在 0.3.0 被拆开了：`dsh-tool-registry-ptc` 是执行器（root 工具注册表），`dsh-ptc-runtime` 是执行底座。0.1.6 用的是前者——0.3.0 的官方 `presets/ptc.patch.yml` 里也是这一行。0.2.x 宿主上 `dsh-tool-registry-ptc` 不存在，所以那一侧继续用 0.1.5（0.1.5 用的是 `tool-executor-ptc`）。
 
 | 版本 | 结果 |
 |---|---|
-| `0.2.2-rc.1`（桌面版实测） | ✅ 全部通过：模式挂载、图标、子代理切路由 |
-| `0.2.2-alpha.2` ～ `0.2.2-rc.1` | ⚠️ 部分实测（alpha.2：profile 合成、web 启动、客户端脚本加载并注入样式均通过；启动页没有预设切换器，图标打标未触发。rc.1 为日常运行环境） |
-| `≤ 0.2.1` | ⚠️ bundle 仍会装载，但 `tool-executor-ptc` 解析不到包，模式卡可能显示为异常/损坏 |
+| `0.3.0-rc.1`（桌面版实测） | ✅ profile 合成通过、模式行存在、`check-dsh-rows` 全命中 |
+| `0.2.2-rc.1` ～ `0.2.2-alpha.2` | ✅ 用 0.1.5（旧执行器名）。0.1.6 在 0.2.x 上会因 `dsh-tool-registry-ptc` 解析不到而把模式记成 broken |
+| `≤ 0.2.1` | ⚠️ 0.1.5 也不完整：旧键 `modelSelectionSettings`、且没有 PTC 执行器 |
 
-本仓库的 `cordis.patch.yml` 与官方 `0.2.2-rc.1` 的 `presets/ptc.patch.yml` 同源——去掉 delegation 里的两个条目（共 7 行）、替换 persona 与 plan-mode、并在顶层加一条 `ls-icon` 之后的产物。
+**升级后先跑自检，别等重启。**
+
+```bash
+npm run check:dsh-rows            # 默认找 D:\DSH\resources\app.asar 等常见位置
+node scripts/check-dsh-rows.mjs --dsh "C:\Program Files\dsh\resources"   # 指定安装目录
+```
+
+它只读宿主 `app.asar` 的头，列出自带的 `@deepseek-ai/*` 包名，再和本 preset 的 `cordis.patch.yml` 引用对账；缺一个就打印清单并以 1 退出。DSH 大版本会删/改核心包名（0.2 删了 `dsh-client-runtime`，0.3 拆了 `tool-executor-ptc`），而行引用一断，`agent-preset-registry` 会把**整个模式**记成 `broken`，安装期完全看不出来。
+
+本仓库的 `cordis.patch.yml` 仍以官方 `0.2.2-rc.1` 的 `presets/ptc.patch.yml` 为底（去掉 delegation 里的两个条目共 7 行、替换 persona 与 plan-mode、顶层加一条 `ls-icon`），0.1.6 只把执行器那两行换成 0.3.0 的 `tool-registry-ptc` 行。
 
 **与官方的一处有意差异**：persona 不做 `{{model}}` 插值（官方用 `{{model}}` 占位）。因此 `validate.cjs` 禁止 persona 出现 `{{`——这是选择，不是 bug；要改成模板写法，得同时放开断言。
 

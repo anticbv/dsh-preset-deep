@@ -193,17 +193,26 @@ Wall-clock measurements; reruns on the same machine vary by 20–30%. For real-p
 
 `package.json` declares neither `engines.dsh` nor `@deepseek-ai/dsh*` `peerDependencies`. DSH decides compatibility in this order: if `engines.dsh` exists it decides alone, otherwise every `dsh` peer is checked; with neither present there is nothing to evaluate, so the bundle is **never judged incompatible and never skipped wholesale**. That is the widest installable range.
 
-**Functional floor: `0.2.2-alpha.2`.**
+**Functional floor: `0.3.0-rc.1`.**
 
-That is the first version whose `@deepseek-ai/dsh-web-app` `ptc` preset ships `tool-executor-ptc` and the new `modelSelection` / `modelDiscovery` keys; `0.2.1-rc.2` still used the old `modelSelectionSettings` key and had no PTC executor. All 23 rows resolve by package name, so renaming any of them breaks the install; `tool-executor-ptc` sets the functional floor — only the official `ptc` preset from 0.2.2-alpha.2 onward ships it.
+`tool-executor-ptc` was split in 0.3.0: `dsh-tool-registry-ptc` is the executor (root tool registry) and `dsh-ptc-runtime` is the execution base. 0.1.6 uses the former — which is also the row the official 0.3.0 `presets/ptc.patch.yml` ships. On 0.2.x hosts `dsh-tool-registry-ptc` does not exist, so keep 0.1.5 there (it uses `tool-executor-ptc`).
 
 | Version | Result |
 |---|---|
-| `0.2.2-rc.1` (tested on desktop) | ✅ Everything passes: mount, icon, subagent routing |
-| `0.2.2-alpha.2` — `0.2.2-rc.1` | ⚠️ Partially tested (alpha.2: profile composition, web boot and client bundle load + style injection all pass; the start page has no preset switcher, so icon tagging was not triggered. rc.1 is the daily driver) |
-| `≤ 0.2.1` | ⚠️ The bundle still loads, but `tool-executor-ptc` cannot be resolved and the mode card may show as broken |
+| `0.3.0-rc.1` (tested on desktop) | ✅ profile composes, mode row present, `check-dsh-rows` all green |
+| `0.2.2-rc.1` — `0.2.2-alpha.2` | ✅ use 0.1.5 (old executor name). 0.1.6 cannot resolve `dsh-tool-registry-ptc` here and the mode is recorded as broken |
+| `≤ 0.2.1` | ⚠️ 0.1.5 is incomplete too: old `modelSelectionSettings` key, no PTC executor |
 
-This repo's `cordis.patch.yml` is derived from the official `0.2.2-rc.1` `presets/ptc.patch.yml`: two delegation entries removed (7 rows in total), persona and plan-mode replaced, and one top-level `ls-icon` row added.
+**Run the check after every upgrade — don't wait for a restart.**
+
+```bash
+npm run check:dsh-rows            # probes common install locations
+node scripts/check-dsh-rows.mjs --dsh "C:\Program Files\dsh\resources"
+```
+
+It reads only the host's `app.asar` header, lists the bundled `@deepseek-ai/*` packages and diffs them against the references in this preset's `cordis.patch.yml`; any miss prints a list and exits 1. DSH major versions delete or rename core packages (0.2 dropped `dsh-client-runtime`, 0.3 split `tool-executor-ptc`), and one broken row makes `agent-preset-registry` mark the **whole preset** `broken` — invisible at install time.
+
+This repo's `cordis.patch.yml` is still derived from the official `0.2.2-rc.1` `presets/ptc.patch.yml` (two delegation entries removed — 7 rows, persona and plan-mode replaced, one top-level `ls-icon` row added); 0.1.6 only swaps the executor rows for 0.3.0's `tool-registry-ptc` row.
 
 **One deliberate difference from upstream**: the persona does not interpolate `{{model}}` (upstream uses that placeholder). `validate.cjs` therefore forbids `{{` in the persona — a choice, not a bug; switching to the template form means relaxing that assertion too.
 
