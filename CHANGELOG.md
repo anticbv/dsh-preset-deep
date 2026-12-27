@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.0 — 2026-12-27
+
+适配 DeepSeek Harness `0.4.0-rc.1`。
+
+### 预设
+
+- 以官方 `0.4.0-rc.1` 的 `presets/ptc.patch.yml` 为底重建梁圣模式：移除已废弃的 delegation / workflow 行，
+  恢复 `progress-updates`、`tool-subagent-control`（`interrupt: false`）、`tool-subagent-fork`、
+  `tool-document`、`skill-filesystem` 定制技能目录（挂载官方 `dsh-doc`）等工具行；保留 persona 八条交付契约
+  与 plan-mode 的证伪设计、不可逆操作退路、跨轮检查点补充。共 29 行。
+- `tool-fs` 不再写 `applyPatch: false`，恢复官方默认；`tool-plugin-manager` 对齐官方条件禁用表达式
+  `!!js "!ctx.get('profileContext')"`（web profile 有 `profileContext`，实测该行 active）。
+- `package.json` 新增 `engines.dsh: ">=0.4.0-rc.1 <0.5.0-0"`，版本升至 `0.2.0`。0.3.x 用户继续使用 0.1.7。
+
+### 校验与文档
+
+- `scripts/preset-baseline.json` 更新为 0.4.0-rc.1 的 29 行；`scripts/validate.cjs` 101 条断言覆盖新行及配置、
+  旧行移除、`engines.dsh` 精确支持线、`tool-plugin-manager` 禁用表达式与 `dsh-doc` 技能目录。
+- `scripts/mutation.cjs` 扩到 15 项变异自检（含新工具行删除、新配置回退、`engines.dsh` 上界被去掉）。
+- 中英文 README 更新架构图、安装版本、断言数、已知限制与 0.4.0-rc.1 兼容表；`NOTICE` 上游版本改为
+  `0.4.0-rc.1`；`package.json` 描述去掉“第五个工作模式”的固定计数。
+
+### 实测（真实 `0.4.0-rc.1` 宿主，隔离 web profile）
+
+- `npm test` 全绿（101 结构 + 26 图标 + 15 变异）；`npm run acceptance` 全绿。
+- `check:dsh-rows` 对 0.4.0-rc.1 的 29 个宿主包 29/29 命中。
+- 宿主 API：六个模式全部注册（standard / chat / ptc / minimal / cordis / 梁圣模式）；梁圣模式 29 行均
+  active，`tool-plugin-manager` 在 web profile 下启用，`dsh-doc` 在技能列表中可见；图标探针 `tagged: 1`。
+- 未逐一调用全部新增工具，也未在装 billion-context 的 profile 上实测两者同装。
+
 ## 0.1.7
 
 ### 工具：升级自检脚本（不参与运行时）

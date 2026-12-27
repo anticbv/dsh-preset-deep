@@ -1,9 +1,13 @@
 {
-  "source": "official 0.2.2-rc.1 presets/ptc.patch.yml, minus delegation/tool-subagent-control and delegation/tool-subagent-fork; order as shipped here. Update this file only together with a deliberate preset change.",
+  "source": "official 0.4.0-rc.1 presets/ptc.patch.yml, order as shipped here; persona and plan-mode carry custom text, ls-icon sits beside the preset row. Update this file only together with a deliberate preset change.",
   "rows": [
     [
       "persona",
       "@deepseek-ai/dsh-persona"
+    ],
+    [
+      "progress-updates",
+      "@deepseek-ai/dsh-progress-updates"
     ],
     [
       "agent-instructions",
@@ -78,20 +82,16 @@
       "@deepseek-ai/dsh-compaction-tool-result-pruner"
     ],
     [
-      "delegation",
-      "cordis:group"
+      "tool-subagent-control",
+      "@deepseek-ai/dsh-tool-subagent-control"
     ],
     [
       "tool-subagent",
       "@deepseek-ai/dsh-tool-subagent"
     ],
     [
-      "workflow-ptc",
-      "@deepseek-ai/dsh-workflow-ptc"
-    ],
-    [
-      "tool-workflow",
-      "@deepseek-ai/dsh-tool-workflow"
+      "tool-subagent-fork",
+      "@deepseek-ai/dsh-tool-subagent"
     ],
     [
       "tool-ask-user",
@@ -112,6 +112,10 @@
     [
       "present",
       "@deepseek-ai/dsh-tool-present"
+    ],
+    [
+      "tool-document",
+      "@deepseek-ai/dsh-tool-document"
     ],
     [
       "tool-plugin-manager",

@@ -1,7 +1,8 @@
 # NOTICE
 
-本包的 persona 与 plan-mode 段落改写自 DeepSeek Harness 自带的 PTC preset
-（`@deepseek-ai/dsh-web-app` 0.2.2-rc.1，`presets/ptc.patch.yml`），
+本包的 cordis.patch.yml 预设结构基于 DeepSeek Harness 自带的 PTC preset
+（`@deepseek-ai/dsh-web-app` 0.4.0-rc.1，`presets/ptc.patch.yml`），
+persona 与 plan-mode 段落改写自该 PTC preset（早期版本基于 0.2.2-rc.1），
 该上游以 MIT 许可发布，版权归 DeepSeek 所有。上游许可全文如下：
 
 MIT License

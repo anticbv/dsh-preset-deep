@@ -60,10 +60,10 @@ if (doc) {
     check("config.order = 5", cfg.order === 5, String(cfg.order));
     check("config.name 非空", typeof cfg.name === "string" && cfg.name.length > 0);
     check("plugins 是数组", Array.isArray(cfg.plugins));
-    check("plugins 行数 = 23", Array.isArray(cfg.plugins) && cfg.plugins.length === 23, `实际 ${cfg.plugins && cfg.plugins.length}`);
+    check("plugins 行数 = 27", Array.isArray(cfg.plugins) && cfg.plugins.length === 27, `实际 ${cfg.plugins && cfg.plugins.length}`);
 
     const plugins = Array.isArray(cfg.plugins) ? cfg.plugins : [];
-    // preset 里 planning / compaction / delegation 是 group，真正的行在它们的 config 里。
+    // preset 里 planning / compaction 是 group，真正的行在它们的 config 里。
     const flat = [];
     (function walk(list) {
       for (const p of list) {
@@ -136,6 +136,35 @@ check("persona 要求子代理须经用户明确要求", /明确要求/.test(pre
       check("tool-subagent 开了 modelDiscovery", sub.config.modelDiscovery === true);
     }
     check("没有遗留 subagent-router（改 id 没有必要）", !flat.some((p) => p && p.id === "subagent-router"));
+
+    const progress = byId("progress-updates");
+    check("progress-updates 行存在且包名正确", Boolean(progress) && progress.name === "@deepseek-ai/dsh-progress-updates", progress && progress.name);
+    const subControl = byId("tool-subagent-control");
+    check("tool-subagent-control 行存在且 interrupt=false", Boolean(subControl) && subControl.name === "@deepseek-ai/dsh-tool-subagent-control" && Boolean(subControl.config) && subControl.config.interrupt === false);
+    const subFork = byId("tool-subagent-fork");
+    check(
+      "tool-subagent-fork 复用 dsh-tool-subagent 且 provider=fork",
+      Boolean(subFork) && subFork.name === "@deepseek-ai/dsh-tool-subagent" && Boolean(subFork.config) && subFork.config.provider === "fork" && subFork.config.toolName === "subagent_fork"
+    );
+    const skillFs = byId("skill-filesystem");
+    const skillDirs = skillFs && skillFs.config && skillFs.config.customSkillDirs;
+    const skillDirExpr = Array.isArray(skillDirs) && skillDirs.length === 1 && skillDirs[0] && typeof skillDirs[0].__jsExpr === "string" ? skillDirs[0].__jsExpr : "";
+    check(
+      "skill-filesystem 挂载 bundled dsh-doc 技能目录",
+      skillDirExpr.includes("@deepseek-ai/dsh-agent-preset/package.json") && skillDirExpr.endsWith("'skills')"),
+      skillDirExpr || "customSkillDirs 缺失"
+    );
+    const documentRow = byId("tool-document");
+    check("tool-document 行存在且包名正确", Boolean(documentRow) && documentRow.name === "@deepseek-ai/dsh-tool-document", documentRow && documentRow.name);
+    const toolFs = byId("tool-fs");
+    check("tool-fs 不再写 applyPatch: false", Boolean(toolFs) && (!toolFs.config || !Object.prototype.hasOwnProperty.call(toolFs.config, "applyPatch")));
+    const pluginManager = byId("tool-plugin-manager");
+    check(
+      "tool-plugin-manager 恢复官方条件禁用",
+      Boolean(pluginManager) && Boolean(pluginManager.disabled) && pluginManager.disabled.__jsExpr === "!ctx.get('profileContext')",
+      JSON.stringify(pluginManager && pluginManager.disabled)
+    );
+    check("旧的 delegation / workflow 行已移除", !["delegation", "workflow-ptc", "tool-workflow"].some((id) => byId(id)));
   }
 
   if (cfg && iconRow) {
@@ -176,7 +205,7 @@ for (const rel of ["lib/index.js", "lib/client.js", "scripts/validate.cjs"]) {
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 check("package.json 声明了 dsh.bundle.patch", Boolean(pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch));
 check("package.json 声明了 dsh.client", Boolean(pkg.dsh && pkg.dsh.client));
-check("没有版本门（刻意）", !(pkg.engines && pkg.engines.dsh), "engines.dsh 会让不满足的版本整条跳过");
+check("engines.dsh 精确声明 0.4.x 支持线", (pkg.engines && pkg.engines.dsh) === ">=0.4.0-rc.1 <0.5.0-0", String(pkg.engines && pkg.engines.dsh));
 check("license 为双许可", pkg.license === "MIT OR Apache-2.0", String(pkg.license));
 const clientText = fs.readFileSync(path.join(root, "lib", "client.js"), "utf8");
 check(

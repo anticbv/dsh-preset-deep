@@ -2,9 +2,9 @@
 
 [中文](README.md) | [English](README.en.md)
 
-> 给 **DeepSeek Harness** 加第五个工作模式：**先证伪，再交付**。
+> 给 **DeepSeek Harness** 加一个工作模式：**先证伪，再交付**。
 
-Harness 自带的四个模式（standard / ptc / minimal / cordis）解决的是"能调哪些工具"。它们没有回答一个更常见的问题：**你什么时候才允许下结论。**
+Harness 自带的模式（0.4.0-rc.1 为 standard / chat / ptc / minimal / cordis）解决的是"能调哪些工具"。它们没有回答一个更常见的问题：**你什么时候才允许下结论。**
 
 梁圣模式把这套标准写进 persona 与 plan-mode，而不是留给每次对话的口头约定。它不让你更快，它让你**不能糊弄**。
 
@@ -39,8 +39,12 @@ flowchart TD
 
     R --> PS["persona<br/>八条交付契约"]
     R --> PM["plan-mode<br/>计划必须含证伪设计"]
-    R --> DL["delegation<br/>subagent + modelSelection"]
-    R --> PTC["tool-executor-ptc<br/>run_code"]
+    R --> PU["progress-updates<br/>过程更新"]
+    R --> SC["tool-subagent-control<br/>interrupt=false"]
+    R --> DL["tool-subagent / tool-subagent-fork<br/>spawn + fork"]
+    R --> PTC["tool-registry-ptc<br/>run_code"]
+    R --> DOC["tool-document<br/>文档工具"]
+    R --> SK["skill-filesystem<br/>dsh-doc + bundled long-task"]
 
     DL --> SA["子代理<br/>可指定 provider / model / effort"]
 
@@ -83,7 +87,7 @@ cp -r dsh-preset-deep ~/.dsh/profiles/<profile>/node_modules/
 **从 release 的 tarball 安装**（不想 clone 的话）
 
 ```bash
-# <version> 以 package.json / Release 页为准（当前 0.1.4）
+# <version> 以 package.json / Release 页为准（当前 0.2.0）
 tar -xzf dsh-preset-deep-<version>.tgz -C ~/.dsh/profiles/<profile>/node_modules/
 mv ~/.dsh/profiles/<profile>/node_modules/package ~/.dsh/profiles/<profile>/node_modules/dsh-preset-deep
 # 同样把 "dsh-preset-deep" 加进 dsh.profile.bundles，然后重启
@@ -101,7 +105,7 @@ dsh plugin --profile <profile> add dsh-preset-deep
 
 > `--profile` 不能省，漏了会报 `required option '--profile <name>' not specified`（`@deepseek-ai/dsh` 0.2.2-alpha.2 的 `lib/bin.js:117`）。装完重启 Harness，新开会话选「梁圣模式」。`dsh plugin add` 会自动把这个包写进 profile 的 `dsh.profile.bundles`，不用手改。若报 workspace 错误，命令末尾加 `-w`。
 >
-> 卸载前先把 profile `cordis.patch.yml` 里给 `- id: preset-deep` 加的那条 `inject: [biliBasicCompactionPolicy]` 删掉——它是本地手写的顺序栅栏，不随插件一起卸载，留着会让 preset 等一个不再存在的服务。
+> 从 0.1.7 升级或卸载时，若你按旧版「已知限制」给 profile `cordis.patch.yml` 的 `- id: preset-deep` 手写过 `inject: [biliBasicCompactionPolicy]` 顺序栅栏，先删掉它——它不随插件一起卸载，留着会让 preset 等一个不再存在的服务。0.2.0 本身不写这条栅栏。
 
 > 装之前先删掉 profile 的 `cordis.patch.yml` 里手写的那段 `preset-deep`，否则同名冲突。只删整段 preset 定义；如果你按「已知限制」给 `- id: preset-deep` 加过 `inject:` 顺序栅栏，保留那一条。
 
@@ -156,23 +160,19 @@ persona 在 `cordis.patch.yml` 的 `persona` 行里，发布版**不点名任何
 
 ```bash
 npm install          # 只装 js-yaml（校验器解析 !!js 标签用）
-npm test             # 93 项结构断言 + 26 项图标断言 + 11 项变异自检
+npm test             # 101 项结构断言 + 26 项图标断言 + 15 项变异自检
 npm run acceptance   # 验收题标记完整性（A–D、F–I）
 ```
 
-`scripts/validate.cjs` 会拦住的回退包括：preset 行数/顺序变了、persona 某个小节被掏空成关键词、persona 点名具体模型或写死别人的 provider、内嵌图标与 `assets/icon.png` 不再逐字节一致、包名与客户端工厂 id 不一致、`package-lock` 与 `package.json` 版本漂移、`modelSelection` 被关掉或 `tool-subagent` 的 `config` 块整块被删、`LABEL` 与 `config.name` 不一致、package.json 长出 `engines.dsh`。`scripts/mutation.cjs` 再把十类真实回归逐个植进临时副本，确认它们真的会红——断言不是装饰品。CI：`.github/workflows/validate.yml` 在每次 push / PR 上跑 validate + test-icon + mutation + acceptance。推送账号若没有 `workflow` scope，GitHub 会拒绝通过 API 提交这个文件——换带 scope 的 token 重推；`ci/validate.yml` 保留同一份配置，便于本地或其它 CI 直接复用。
+`scripts/validate.cjs` 会拦住的回退包括：preset 行数/顺序与基准（29 行）不一致、新工具行缺失或配置漂移、旧 delegation / workflow 行回流、persona 某个小节被掏空成关键词、persona 点名具体模型或写死别人的 provider、内嵌图标与 `assets/icon.png` 不再逐字节一致、包名与客户端工厂 id 不一致、`package-lock` 与 `package.json` 版本漂移、`modelSelection` 被关掉或 `tool-subagent` 的 `config` 块整块被删、`LABEL` 与 `config.name` 不一致、`engines.dsh` 不再精确落在 0.4.x 支持线。`scripts/mutation.cjs` 再把 15 类真实回归逐个植进临时副本，确认它们真的会红——断言不是装饰品。CI：`.github/workflows/validate.yml` 在每次 push / PR 上跑 validate + test-icon + mutation + acceptance。推送账号若没有 `workflow` scope，GitHub 会拒绝通过 API 提交这个文件——换带 scope 的 token 重推；`ci/validate.yml` 保留同一份配置，便于本地或其它 CI 直接复用。
 
 ## 已知限制
 
 - **改名要同步四处代码 + 一处文档**：`cordis.patch.yml` 的 `config.name`、`lib/client.js` 的 `LABEL`、`lib/client.js` 的 registration id（`__ModuleLoader__.load({ id: "dsh-preset-deep" })`）、`package.json` 的 `name`；README 里的截图说明也要跟着改。前两处不一致图标不出现（`validate.cjs` 会拦），后两处不一致客户端半边加载不上。
 - **图标会溢出**：34px 图标放在 22px 高的标签里，靠 `[data-ls-icon]{overflow:visible}` 接住；挡住相邻元素就把 `ICON_SIZE` 降到 28px。
-- **装了 billion-context 的话**：在 preset 行后补一条顺序栅栏：
-  ```yaml
-  - id: preset-deep
-    inject: [biliBasicCompactionPolicy]
-  ```
+- **与 billion-context 同装**：0.1.7（DSH 0.3.x）曾在 profile 的 `- id: preset-deep` 后手写 `inject: [biliBasicCompactionPolicy]` 顺序栅栏；0.2.0 不再自带这条栅栏。同时安装前先确认 billion-context 已支持 0.4.0-rc.1；本包本次实测的隔离 profile 未装它。
 - **长任务验收题 E 要人工实测**：它需要真实触发一次折叠/压缩，CI 只跑结构、图标与 A–D、F–I 的题面标记。
-- 测试环境：Harness 运行时 `0.2.2-rc.1`（桌面版同版本）。
+- 测试环境：Harness 运行时 `0.4.0-rc.1`。隔离 web profile 冒烟：`check:dsh-rows` 29/29、六个模式全部注册、梁圣模式 29 行均 active、`dsh-doc` 技能可见、图标探针 `tagged: 1`；未逐一调用全部新增工具。
 
 ## 图标扫描开销
 
@@ -189,18 +189,16 @@ jsdom 合成 DOM（约 5000 个 svg）、Node `v26.12.1`、同一台机器实测
 
 ## 版本兼容性
 
-**没有版本门，这是刻意的。**
+**0.2.0 的版本门：`engines.dsh: >=0.4.0-rc.1 <0.5.0-0`。**
 
-`package.json` 里既没有 `engines.dsh`，也没有 `@deepseek-ai/dsh*` 的 `peerDependencies`。DSH 的判定顺序是：有 `engines.dsh` 就只看它，否则逐个检查 `dsh` peer；两者都不存在时根本没有可判定项，于是**永远不会被判成不兼容，也就不会被整条跳过**。这给了最大的可装载范围。
-
-**功能下限：`0.3.0-rc.1`。**
-
-`tool-executor-ptc` 在 0.3.0 被拆开了：`dsh-tool-registry-ptc` 是执行器（root 工具注册表），`dsh-ptc-runtime` 是执行底座。0.1.6 用的是前者——0.3.0 的官方 `presets/ptc.patch.yml` 里也是这一行。0.2.x 宿主上 `dsh-tool-registry-ptc` 不存在，所以那一侧继续用 0.1.5（0.1.5 用的是 `tool-executor-ptc`）。
+`package.json` 现在显式声明 `engines.dsh`。DSH 的判定顺序是：有 `engines.dsh` 就只看它，否则才逐个检查 `dsh` peer。0.4.0-rc.1 改写了 preset 行集合，旧版 0.1.7 无法在新宿主上装配，因此 0.2.0 只声明 0.4.x 支持线。0.3.x 用户继续使用 0.1.7（它没有 `engines.dsh` 版本门）；0.2.x 用 0.1.5。
 
 | 版本 | 结果 |
 |---|---|
-| `0.3.0-rc.1`（桌面版实测） | ✅ profile 合成通过、模式行存在、`check-dsh-rows` 全命中 |
-| `0.2.2-rc.1` ～ `0.2.2-alpha.2` | ✅ 用 0.1.5（旧执行器名）。0.1.6 在 0.2.x 上会因 `dsh-tool-registry-ptc` 解析不到而把模式记成 broken |
+| `0.4.0-rc.1`（隔离 web profile 实测） | ✅ 0.2.0：六个模式全部注册、`check:dsh-rows` 29/29、梁圣模式 29 行 active、`dsh-doc` 可见、图标 `tagged: 1` |
+| `0.4.x`（高于 rc.1） | 声明在 `engines.dsh` 范围内；升级到新的 rc 或补丁版后先跑 `npm run check:dsh-rows` 再重启 |
+| `0.3.0-rc.1` ～ `0.3.x` | ✅ 继续用 0.1.7（当时在 0.3.0-rc.1 上验证）；0.2.0 会被 `engines.dsh` 拦下 |
+| `0.2.2-rc.1` ～ `0.2.2-alpha.2` | ✅ 用 0.1.5（旧执行器名）；0.1.6+ 在 0.2.x 上缺 `dsh-tool-registry-ptc`，模式会被记成 broken |
 | `≤ 0.2.1` | ⚠️ 0.1.5 也不完整：旧键 `modelSelectionSettings`、且没有 PTC 执行器 |
 
 **升级后先跑自检，别等重启。**
@@ -210,11 +208,14 @@ npm run check:dsh-rows            # 默认找 D:\DSH\resources\app.asar 等常�
 node scripts/check-dsh-rows.mjs --dsh "C:\Program Files\dsh\resources"   # 指定安装目录
 ```
 
-它只读宿主 `app.asar` 的头，列出自带的 `@deepseek-ai/*` 包名，再和本 preset 的 `cordis.patch.yml` 引用对账；缺一个就打印清单并以 1 退出。DSH 大版本会删/改核心包名（0.2 删了 `dsh-client-runtime`，0.3 拆了 `tool-executor-ptc`），而行引用一断，`agent-preset-registry` 会把**整个模式**记成 `broken`，安装期完全看不出来。
+它只读宿主 `app.asar` 的头，列出自带的 `@deepseek-ai/*` 包名，再和本 preset 的 `cordis.patch.yml` 引用对账；缺一个就打印清单并以 1 退出。DSH 大版本会删/改核心包名（0.2 删了 `dsh-client-runtime`，0.3 拆了 `tool-executor-ptc`，0.4 改写了 preset 行集合），行引用一断，`agent-preset-registry` 会把**整个模式**记成 `broken`，安装期完全看不出来。
 
-本仓库的 `cordis.patch.yml` 仍以官方 `0.2.2-rc.1` 的 `presets/ptc.patch.yml` 为底（去掉 delegation 里的两个条目共 7 行、替换 persona 与 plan-mode、顶层加一条 `ls-icon`），0.1.6 只把执行器那两行换成 0.3.0 的 `tool-registry-ptc` 行。
+本仓库 0.2.0 的 `cordis.patch.yml` 以官方 `0.4.0-rc.1` 的 `presets/ptc.patch.yml` 为底：保留其工具行与分组结构，恢复 `progress-updates`、`tool-subagent-control`、`tool-subagent-fork`、`tool-document`、`skill-filesystem` 定制技能目录等行，替换为梁圣的 `persona` 与 `plan-mode` 补充，顶层保留 `ls-icon` 行。
 
-**与官方的一处有意差异**：persona 不做 `{{model}}` 插值（官方用 `{{model}}` 占位）。因此 `validate.cjs` 禁止 persona 出现 `{{`——这是选择，不是 bug；要改成模板写法，得同时放开断言。
+**与官方 ptc 的有意差异**：
+
+- persona 不做 `{{model}}` 插值（官方用 `{{model}}` 占位），仍是八条交付契约；`validate.cjs` 禁止 persona 出现 `{{`——这是选择，不是 bug。
+- plan-mode 在官方英文计划规则后追加「证伪设计」「不可逆操作清单与退路」「跨轮任务写检查点」「从未知最多的部分开始」四段中文要求。
 
 要在别的版本上强制安装：在 profile 的 `compatibility.json` 里按**精确版本**给豁免（版本门不满足时是整条跳过，不是降级）。
 

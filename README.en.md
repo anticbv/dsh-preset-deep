@@ -2,9 +2,9 @@
 
 [中文](README.md) | [English](README.en.md)
 
-> A fifth work mode for **DeepSeek Harness**: **falsify first, deliver second.**
+> A work mode for **DeepSeek Harness**: **falsify first, deliver second.**
 
-The four built-in modes (standard / ptc / minimal / cordis) answer "which tools may I call". None of them answers the more common question: **when are you allowed to conclude anything?**
+The modes built into Harness (standard / chat / ptc / minimal / cordis in 0.4.0-rc.1) answer "which tools may I call". None of them answers the more common question: **when are you allowed to conclude anything?**
 
 Liangsheng Mode writes that standard into the persona and plan-mode instead of leaving it to per-conversation negotiation. It does not make you faster — it makes you **unable to bluff**.
 
@@ -39,8 +39,12 @@ flowchart TD
 
     R --> PS["persona<br/>eight delivery contracts"]
     R --> PM["plan-mode<br/>plan must contain a falsification section"]
-    R --> DL["delegation<br/>subagent + modelSelection"]
-    R --> PTC["tool-executor-ptc<br/>run_code"]
+    R --> PU["progress-updates<br/>progress notes"]
+    R --> SC["tool-subagent-control<br/>interrupt=false"]
+    R --> DL["tool-subagent / tool-subagent-fork<br/>spawn + fork"]
+    R --> PTC["tool-registry-ptc<br/>run_code"]
+    R --> DOC["tool-document<br/>document tool"]
+    R --> SK["skill-filesystem<br/>dsh-doc + bundled long-task"]
 
     DL --> SA["subagent<br/>takes provider / model / effort"]
 
@@ -83,7 +87,7 @@ cp -r dsh-preset-deep ~/.dsh/profiles/<profile>/node_modules/
 **From the release tarball** (if you would rather not clone)
 
 ```bash
-# <version> follows package.json / the Release page (currently 0.1.4)
+# <version> follows package.json / the Release page (currently 0.2.0)
 tar -xzf dsh-preset-deep-<version>.tgz -C ~/.dsh/profiles/<profile>/node_modules/
 mv ~/.dsh/profiles/<profile>/node_modules/package ~/.dsh/profiles/<profile>/node_modules/dsh-preset-deep
 # then add "dsh-preset-deep" to dsh.profile.bundles and restart
@@ -101,7 +105,7 @@ dsh plugin --profile <profile> add dsh-preset-deep
 
 > `--profile` is required; omitting it reports `required option '--profile <name>' not specified` (`@deepseek-ai/dsh` 0.2.2-alpha.2, `lib/bin.js:117`). Restart Harness after installing, then start a new session in "梁圣模式". `dsh plugin add` adds the package to the profile's `dsh.profile.bundles` automatically, no manual edit needed. If it reports a workspace error, append `-w`.
 >
-> Before uninstalling, delete the `inject: [biliBasicCompactionPolicy]` row you added to `- id: preset-deep` in the profile's `cordis.patch.yml` — it is a locally written ordering fence, it does not disappear with the package, and it leaves the preset waiting on a service that is gone.
+> When upgrading from 0.1.7 or uninstalling, delete the `inject: [biliBasicCompactionPolicy]` ordering fence you added to `- id: preset-deep` in the profile's `cordis.patch.yml` per the old "Known limitations" — it does not disappear with the package, and it leaves the preset waiting on a service that is gone. 0.2.0 does not write that fence itself.
 
 > Remove any hand-written `preset-deep` block from the profile's `cordis.patch.yml` first, or the two collide. Remove only the full preset definition; if you added an `inject:` ordering fence on `- id: preset-deep` (see Known limitations), keep that row.
 
@@ -156,23 +160,19 @@ Without it, asking for another route fails with `child LLM route "<p>/<m>" is no
 
 ```bash
 npm install          # js-yaml only — the validator needs it to parse the !!js tag
-npm test             # 93 structural assertions + 26 icon assertions + 11 mutation self-checks
+npm test             # 101 structural assertions + 26 icon assertions + 15 mutation self-checks
 npm run acceptance   # acceptance-case markers (A–D, F–I)
 ```
 
-`scripts/validate.cjs` catches the regressions that matter: the preset rows or their order changed, a persona section was hollowed down to its keyword, the persona names a concrete model or hard-codes a foreign provider, the embedded icon no longer matches `assets/icon.png` byte for byte, the package name and the client factory id disagree, the lockfile version drifts from `package.json`, `modelSelection` got turned off or the whole `tool-subagent` config block was deleted, `LABEL` drifted from `config.name`, or `package.json` grew an `engines.dsh`. `scripts/mutation.cjs` then plants ten real regressions into a temporary copy and proves each one actually goes red — assertions, not decoration. CI: `.github/workflows/validate.yml` runs validate, test-icon, mutation and acceptance on every push and PR. If the push token lacks `workflow` scope, GitHub refuses that file over the API — push it with a scoped token instead; `ci/validate.yml` keeps the same config for local or third-party CI.
+`scripts/validate.cjs` catches the regressions that matter: the preset rows or their order drift from the baseline (29 rows), a new tool row goes missing or its config drifts, old delegation / workflow rows come back, a persona section was hollowed down to its keyword, the persona names a concrete model or hard-codes a foreign provider, the embedded icon no longer matches `assets/icon.png` byte for byte, the package name and the client factory id disagree, the lockfile version drifts from `package.json`, `modelSelection` got turned off or the whole `tool-subagent` config block was deleted, `LABEL` drifted from `config.name`, or `engines.dsh` no longer matches the exact 0.4.x support line. `scripts/mutation.cjs` then plants 15 real regressions into a temporary copy and proves each one actually goes red — assertions, not decoration. CI: `.github/workflows/validate.yml` runs validate, test-icon, mutation and acceptance on every push and PR. If the push token lacks `workflow` scope, GitHub refuses that file over the API — push it with a scoped token instead; `ci/validate.yml` keeps the same config for local or third-party CI.
 
 ## Known limitations
 
 - **Renaming means syncing four code places plus one doc**: `config.name` in `cordis.patch.yml`, `LABEL` in `lib/client.js`, the registration id in `lib/client.js` (`__ModuleLoader__.load({ id: "dsh-preset-deep" })`), and `name` in `package.json`; the screenshot caption in the README too. If the first two disagree the icon silently does not appear (`validate.cjs` catches it); if the last two disagree the browser half never loads.
 - **The icon overflows**: a 34px icon inside a 22px-tall label, kept visible by `[data-ls-icon]{overflow:visible}`; drop `ICON_SIZE` to 28px if it collides.
-- **With billion-context installed**, add an ordering fence after the preset row:
-  ```yaml
-  - id: preset-deep
-    inject: [biliBasicCompactionPolicy]
-  ```
+- **Alongside billion-context**: 0.1.7 (DSH 0.3.x) required a hand-written `inject: [biliBasicCompactionPolicy]` ordering fence after `- id: preset-deep` in the profile; 0.2.0 does not ship that fence. Confirm billion-context supports 0.4.0-rc.1 before installing both; the isolated profile used for this release's smoke test did not include it.
 - **Manual case E**: it needs a real compaction run, so CI only covers structure, icons and the markers of A–D and F–I.
-- Tested on harness runtime `0.2.2-rc.1` (same desktop version).
+- Tested on harness runtime `0.4.0-rc.1`. Isolated web-profile smoke: `check:dsh-rows` 29/29, all six modes registered, all 29 Liangsheng rows active, `dsh-doc` skill visible, icon probe `tagged: 1`. Not every newly added tool was invoked in that smoke test.
 
 ## Icon scan cost
 
@@ -189,18 +189,16 @@ Wall-clock measurements; reruns on the same machine vary by 20–30%. For real-p
 
 ## Version compatibility
 
-**No version gate — deliberately.**
+**0.2.0's version gate: `engines.dsh: >=0.4.0-rc.1 <0.5.0-0`.**
 
-`package.json` declares neither `engines.dsh` nor `@deepseek-ai/dsh*` `peerDependencies`. DSH decides compatibility in this order: if `engines.dsh` exists it decides alone, otherwise every `dsh` peer is checked; with neither present there is nothing to evaluate, so the bundle is **never judged incompatible and never skipped wholesale**. That is the widest installable range.
-
-**Functional floor: `0.3.0-rc.1`.**
-
-`tool-executor-ptc` was split in 0.3.0: `dsh-tool-registry-ptc` is the executor (root tool registry) and `dsh-ptc-runtime` is the execution base. 0.1.6 uses the former — which is also the row the official 0.3.0 `presets/ptc.patch.yml` ships. On 0.2.x hosts `dsh-tool-registry-ptc` does not exist, so keep 0.1.5 there (it uses `tool-executor-ptc`).
+`package.json` now declares `engines.dsh` explicitly. DSH decides compatibility in this order: if `engines.dsh` exists it decides alone; only otherwise are `dsh` peers checked. 0.4.0-rc.1 rewrote the preset row set, so 0.1.7 cannot assemble on the new host; 0.2.0 therefore declares only the 0.4.x support line. DSH 0.3.x users stay on 0.1.7 (which has no `engines.dsh` gate); 0.2.x uses 0.1.5.
 
 | Version | Result |
 |---|---|
-| `0.3.0-rc.1` (tested on desktop) | ✅ profile composes, mode row present, `check-dsh-rows` all green |
-| `0.2.2-rc.1` — `0.2.2-alpha.2` | ✅ use 0.1.5 (old executor name). 0.1.6 cannot resolve `dsh-tool-registry-ptc` here and the mode is recorded as broken |
+| `0.4.0-rc.1` (tested in an isolated web profile) | ✅ 0.2.0: all six modes registered, `check:dsh-rows` 29/29, all 29 Liangsheng rows active, `dsh-doc` visible, icon `tagged: 1` |
+| `0.4.x` (above rc.1) | Within the declared `engines.dsh` range; after a new rc or patch upgrade run `npm run check:dsh-rows` before restarting |
+| `0.3.0-rc.1` — `0.3.x` | ✅ keep using 0.1.7 (verified on 0.3.0-rc.1 at the time); 0.2.0 is rejected by `engines.dsh` |
+| `0.2.2-rc.1` — `0.2.2-alpha.2` | ✅ use 0.1.5 (old executor name); 0.1.6+ lacks `dsh-tool-registry-ptc` here and the mode is recorded as broken |
 | `≤ 0.2.1` | ⚠️ 0.1.5 is incomplete too: old `modelSelectionSettings` key, no PTC executor |
 
 **Run the check after every upgrade — don't wait for a restart.**
@@ -210,11 +208,14 @@ npm run check:dsh-rows            # probes common install locations
 node scripts/check-dsh-rows.mjs --dsh "C:\Program Files\dsh\resources"
 ```
 
-It reads only the host's `app.asar` header, lists the bundled `@deepseek-ai/*` packages and diffs them against the references in this preset's `cordis.patch.yml`; any miss prints a list and exits 1. DSH major versions delete or rename core packages (0.2 dropped `dsh-client-runtime`, 0.3 split `tool-executor-ptc`), and one broken row makes `agent-preset-registry` mark the **whole preset** `broken` — invisible at install time.
+It reads only the host's `app.asar` header, lists the bundled `@deepseek-ai/*` packages and diffs them against the references in this preset's `cordis.patch.yml`; any miss prints a list and exits 1. DSH major versions delete or rename core packages (0.2 dropped `dsh-client-runtime`, 0.3 split `tool-executor-ptc`, 0.4 rewrote the preset row set), and one broken row makes `agent-preset-registry` mark the **whole preset** `broken` — invisible at install time.
 
-This repo's `cordis.patch.yml` is still derived from the official `0.2.2-rc.1` `presets/ptc.patch.yml` (two delegation entries removed — 7 rows, persona and plan-mode replaced, one top-level `ls-icon` row added); 0.1.6 only swaps the executor rows for 0.3.0's `tool-registry-ptc` row.
+This repo's 0.2.0 `cordis.patch.yml` is based on the official `0.4.0-rc.1` `presets/ptc.patch.yml`: it keeps that tool-row and group structure, restores `progress-updates`, `tool-subagent-control`, `tool-subagent-fork`, `tool-document`, the `skill-filesystem` custom skill directory and related rows, replaces `persona` and `plan-mode` with Liangsheng's additions, and keeps the top-level `ls-icon` row.
 
-**One deliberate difference from upstream**: the persona does not interpolate `{{model}}` (upstream uses that placeholder). `validate.cjs` therefore forbids `{{` in the persona — a choice, not a bug; switching to the template form means relaxing that assertion too.
+**Deliberate differences from upstream ptc**:
+
+- The persona does not interpolate `{{model}}` (upstream uses that placeholder) and remains the eight delivery contracts; `validate.cjs` forbids `{{` in the persona — a choice, not a bug.
+- After the upstream English plan rules, plan-mode appends four Chinese requirements: a falsification section, a checklist and fallback for irreversible actions, a checkpoint for multi-turn tasks, and starting with the part that carries the most unknowns.
 
 To force an install on another version, grant an **exact-version** exemption in the profile's `compatibility.json` — an unmet gate skips the whole bundle rather than degrading it.
 

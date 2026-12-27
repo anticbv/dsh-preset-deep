@@ -1,8 +1,8 @@
 {
   "name": "dsh-preset-deep",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "author": "anticbv",
-  "description": "梁圣模式：DeepSeek Harness 的第五个工作模式——计划必须可证伪，结论必须带证据等级。",
+  "description": "梁圣模式：DeepSeek Harness 的工作模式——计划必须可证伪，结论必须带证据等级。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -39,6 +39,9 @@
   },
   "dependencies": {
     "js-yaml": "^4.3.2"
+  },
+  "engines": {
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
   },
   "dsh": {
     "bundle": {

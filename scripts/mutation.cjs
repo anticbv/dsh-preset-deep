@@ -69,13 +69,38 @@ const mutations = [
     (dir) =>
       edit(dir, "cordis.patch.yml", (text) => {
         const block =
-          "                config:\n" +
-          "                  provider: spawn\n" +
-          "                  toolName: subagent\n" +
-          "                  modelSelection: true\n" +
-          "                  modelDiscovery: true\n";
+          "            config:\n" +
+          "              provider: spawn\n" +
+          "              toolName: subagent\n" +
+          "              modelSelection: true\n" +
+          "              modelDiscovery: true\n";
         if (!text.includes(block)) throw new Error("找不到 tool-subagent 的 config 块");
         return text.replace(block, "");
+      }),
+  ],
+  [
+    "M11",
+    "engines.dsh 被改松（去掉上界）",
+    (dir) => edit(dir, "package.json", (text) => text.replace('"dsh": ">=0.4.0-rc.1 <0.5.0-0"', '"dsh": ">=0.4.0-rc.1"')),
+  ],
+  [
+    "M12",
+    "tool-plugin-manager 退回写死 disabled: true",
+    (dir) => edit(dir, "cordis.patch.yml", (text) => text.replace('disabled: !!js "!ctx.get(\'profileContext\')"', "disabled: true")),
+  ],
+  [
+    "M13",
+    "skill-filesystem 的 customSkillDirs 键写错（dsh-doc 挂不上）",
+    (dir) => edit(dir, "cordis.patch.yml", (text) => text.replace("              customSkillDirs:\n", "              customSkillDirz:\n")),
+  ],
+  [
+    "M14",
+    "tool-fs 重新写死 applyPatch: false",
+    (dir) =>
+      edit(dir, "cordis.patch.yml", (text) => {
+        const block = "          - id: tool-fs\n            name: '@deepseek-ai/dsh-tool-fs'\n";
+        if (!text.includes(block)) throw new Error("找不到 tool-fs 行");
+        return text.replace(block, block + "            config:\n              applyPatch: false\n");
       }),
   ],
 ];
