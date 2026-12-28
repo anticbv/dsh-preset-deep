@@ -107,7 +107,7 @@ dsh plugin --profile <profile> add dsh-preset-deep
 >
 > When upgrading from 0.1.7 or uninstalling, delete the `inject: [biliBasicCompactionPolicy]` ordering fence you added to `- id: preset-deep` in the profile's `cordis.patch.yml` per the old "Known limitations" — it does not disappear with the package, and it leaves the preset waiting on a service that is gone. 0.2.0 does not write that fence itself.
 
-> Remove any hand-written `preset-deep` block from the profile's `cordis.patch.yml` first, or the two collide. Remove only the full preset definition; if you added an `inject:` ordering fence on `- id: preset-deep` (see Known limitations), keep that row.
+> Remove any hand-written `preset-deep` block from the profile's `cordis.patch.yml` first, or the two collide. Remove only the full preset definition; if you also added an `inject:` ordering fence on `- id: preset-deep` under the old "Known limitations", delete it as described above.
 
 ## Adapt the persona to your machine
 

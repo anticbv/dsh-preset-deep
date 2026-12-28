@@ -107,7 +107,7 @@ dsh plugin --profile <profile> add dsh-preset-deep
 >
 > 从 0.1.7 升级或卸载时，若你按旧版「已知限制」给 profile `cordis.patch.yml` 的 `- id: preset-deep` 手写过 `inject: [biliBasicCompactionPolicy]` 顺序栅栏，先删掉它——它不随插件一起卸载，留着会让 preset 等一个不再存在的服务。0.2.0 本身不写这条栅栏。
 
-> 装之前先删掉 profile 的 `cordis.patch.yml` 里手写的那段 `preset-deep`，否则同名冲突。只删整段 preset 定义；如果你按「已知限制」给 `- id: preset-deep` 加过 `inject:` 顺序栅栏，保留那一条。
+> 装之前先删掉 profile 的 `cordis.patch.yml` 里手写的那段 `preset-deep`，否则同名冲突。只删整段 preset 定义；若你曾按旧版「已知限制」给 `- id: preset-deep` 加过 `inject:` 顺序栅栏，按上一条一并删除。
 
 ## 按你的环境改写 persona
 
